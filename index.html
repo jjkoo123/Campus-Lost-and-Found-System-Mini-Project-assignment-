@@ -11,13 +11,147 @@
   <div id="navbar"></div>
 
   <main class="container py-4">
-    <!-- Shared home page: team to add search and latest found items -->
     <span class="ll-hero-tag">Campus Lost &amp; Found Desk</span>
     <h1 class="display-6 mt-2 mb-2">Reuniting Students with their Valuables</h1>
     <p id="welcome" class="text-muted mb-4">Lost something on campus? Log in to claim found items and chat with the security office.</p>
 
-    <!-- Quick links: filled in by the script below, depending on who is logged in -->
-    <div class="row g-3" id="quick-links"></div>
+    <!-- Quick links (above search & filters) -->
+    <div class="row g-3 mb-4" id="quick-links"></div>
+
+    <!-- Search bar placed under Quick Links -->
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-body py-2">
+        <form id="dashboardSearchForm" class="row g-2 align-items-center">
+          <div class="col">
+            <div class="input-group">
+              <span class="input-group-text bg-white border-end-0">
+                <i class="bi bi-search text-muted"></i>
+              </span>
+              <input
+                type="search"
+                id="dashSearchInput"
+                class="form-control border-start-0"
+                placeholder="Search by item name, description, category, or location..."
+                aria-label="Search items"
+              >
+              <button type="button" id="dashSearchClear" class="btn btn-outline-secondary d-none">
+                Clear
+              </button>
+            </div>
+          </div>
+          <div class="col-auto">
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-search me-1"></i>Find Item
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Status filter pills + Sort bar -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div class="d-flex flex-wrap gap-2" id="statusPills">
+        <button type="button" class="btn btn-sm btn-primary rounded-pill active" data-status="">
+          All (<span id="countAll">0</span>)
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-status="Available">
+          Available (<span id="countAvailable">0</span>)
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-status="Claimed">
+          Claimed (<span id="countClaimed">0</span>)
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-status="Returned">
+          Returned (<span id="countReturned">0</span>)
+        </button>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <label for="dashSort" class="small text-muted mb-0">Sort by:</label>
+        <select id="dashSort" class="form-select form-select-sm" style="width: auto;">
+          <option value="newest">Most Recent</option>
+          <option value="oldest">Oldest First</option>
+          <option value="name">Name (A–Z)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Left Filters Sidebar + Right Item Cards Grid -->
+    <div class="row g-4">
+      <!-- Filter Sidebar -->
+      <aside class="col-lg-3">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h2 class="h6 mb-0"><i class="bi bi-sliders me-1"></i>Filters</h2>
+              <button type="button" id="resetFiltersBtn" class="btn btn-link btn-sm p-0 text-decoration-none">
+                Reset All
+              </button>
+            </div>
+
+            <!-- Category Checkboxes -->
+            <div class="mb-3">
+              <div class="small fw-semibold mb-2">Category</div>
+              <div id="filterCategories" class="d-flex flex-column gap-1 small"></div>
+            </div>
+
+            <hr class="my-3">
+
+            <!-- Campus Location Checkboxes -->
+            <div class="mb-3">
+              <div class="small fw-semibold mb-2">Campus Location</div>
+              <div id="filterLocations" class="d-flex flex-column gap-1 small"></div>
+            </div>
+
+            <hr class="my-3">
+
+            <!-- Listing Status Radios -->
+            <div class="mb-3">
+              <div class="small fw-semibold mb-2">Listing Status</div>
+              <div class="form-check small">
+                <input class="form-check-input" type="radio" name="sideStatus" id="stAll" value="" checked>
+                <label class="form-check-label" for="stAll">All Statuses</label>
+              </div>
+              <div class="form-check small">
+                <input class="form-check-input" type="radio" name="sideStatus" id="stAvail" value="Available">
+                <label class="form-check-label" for="stAvail">Available to Claim</label>
+              </div>
+              <div class="form-check small">
+                <input class="form-check-input" type="radio" name="sideStatus" id="stClaimed" value="Claimed">
+                <label class="form-check-label" for="stClaimed">Claim Pending / Claimed</label>
+              </div>
+              <div class="form-check small">
+                <input class="form-check-input" type="radio" name="sideStatus" id="stReturned" value="Returned">
+                <label class="form-check-label" for="stReturned">Returned</label>
+              </div>
+            </div>
+
+            <hr class="my-3">
+
+            <!-- Incident Timeframe -->
+            <div>
+              <label for="filterTimeframe" class="small fw-semibold mb-2">Date Found</label>
+              <select id="filterTimeframe" class="form-select form-select-sm">
+                <option value="">All Time</option>
+                <option value="7">Past 7 Days</option>
+                <option value="30">Past 30 Days</option>
+                <option value="90">Past 90 Days</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Filtered Items Grid -->
+      <section class="col-lg-9">
+        <div class="row g-3" id="dashItemsGrid"></div>
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <div class="small text-muted" id="dashResultCount">Showing 0 items</div>
+          <a href="modules/found/items.html" class="btn btn-sm btn-outline-primary">
+            Open Full Found Items Page &rarr;
+          </a>
+        </div>
+      </section>
+    </div>
   </main>
 
   <div id="footer"></div>
@@ -28,13 +162,12 @@
   <script src="assets/js/utils.js"></script>
   <script src="assets/js/layout.js"></script>
   <script>
-    // Quick-link cards for each role. Teammates: add your pages here.
     const QUICK_LINKS = {
       guest: [
         { title: "Login", text: "Sign in to claim items and chat with the security office.", href: "login.html", icon: "box-arrow-in-right", style: "navy" },
         { title: "Create an Account", text: "New here? Register with your student ID.", href: "register.html", icon: "person-plus", style: "amber" }
       ],
-     Student: [
+      Student: [
         { title: "Report a Lost Item", text: "File a lost report and get automatic match alerts.", href: "modules/lost/lost-form.html", icon: "exclamation-triangle", style: "navy" },
         { title: "My Lost Reports", text: "Track, edit or delete your lost reports.", href: "modules/lost/my-lost-reports.html", icon: "flag", style: "amber" },
         { title: "My Claims", text: "Claim a found item and track your claim status.", href: "modules/claim/my-claims.html", icon: "patch-check", style: "" },
@@ -50,17 +183,224 @@
       ]
     };
 
-    (async () => {
-      const me = await initLayout(null);   // public page
-      if (me) {
-        document.getElementById("welcome").textContent = "Hello, " + me.name + "! You are logged in as " + me.role + ".";
+    let currentUser = null;
+    let allDashItems = [];
+    let selectedCategories = new Set();
+    let selectedLocations = new Set();
+    let selectedStatus = "";
+
+    function safeHtml(str) {
+      if (typeof escapeHtml === "function") return escapeHtml(str);
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function buildFilterCheckboxes(containerId, rows, items, keyField, targetSet) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+
+      box.innerHTML = (rows || []).map(r => {
+        const count = items.filter(i => String(i[keyField]) === String(r.id)).length;
+        const inputId = `${containerId}_${r.id}`;
+        return `
+          <div class="form-check d-flex justify-content-between align-items-center">
+            <div>
+              <input class="form-check-input" type="checkbox" value="${r.id}" id="${inputId}">
+              <label class="form-check-label" for="${inputId}">${safeHtml(r.name)}</label>
+            </div>
+            <span class="text-muted">${count}</span>
+          </div>`;
+      }).join("");
+
+      box.querySelectorAll("input[type='checkbox']").forEach(cb => {
+        cb.addEventListener("change", () => {
+          if (cb.checked) targetSet.add(cb.value);
+          else targetSet.delete(cb.value);
+          renderDashboardItems();
+        });
+      });
+    }
+
+    function syncStatusControls(status) {
+      selectedStatus = status;
+
+      document.querySelectorAll("#statusPills button").forEach(btn => {
+        const active = btn.dataset.status === status;
+        btn.classList.toggle("btn-primary", active);
+        btn.classList.toggle("active", active);
+        btn.classList.toggle("btn-outline-secondary", !active);
+      });
+
+      document.querySelectorAll("input[name='sideStatus']").forEach(radio => {
+        radio.checked = radio.value === status;
+      });
+    }
+
+    function renderDashboardItems() {
+      const q = (document.getElementById("dashSearchInput")?.value || "").trim().toLowerCase();
+      const days = Number(document.getElementById("filterTimeframe")?.value || 0);
+      const sortBy = document.getElementById("dashSort")?.value || "newest";
+      const cutoff = days ? new Date(Date.now() - days * 86400000).toISOString().split("T")[0] : "";
+
+      let list = allDashItems.filter(i => {
+        const haystack = [
+          i.item_name,
+          i.description,
+          i.category?.name,
+          i.location?.name
+        ].filter(Boolean).join(" ").toLowerCase();
+
+        if (q && !haystack.includes(q)) return false;
+        if (selectedCategories.size && !selectedCategories.has(String(i.category_id))) return false;
+        if (selectedLocations.size && !selectedLocations.has(String(i.location_id))) return false;
+        if (selectedStatus && i.status !== selectedStatus) return false;
+        if (cutoff && (i.date_found || "") < cutoff) return false;
+        return true;
+      });
+
+      if (sortBy === "oldest") {
+        list = [...list].sort((a, b) => (a.date_found || "").localeCompare(b.date_found || ""));
+      } else if (sortBy === "name") {
+        list = [...list].sort((a, b) => (a.item_name || "").localeCompare(b.item_name || ""));
       }
-      const links = QUICK_LINKS[me ? me.role : "guest"];
+
+      const grid = document.getElementById("dashItemsGrid");
+      const countLabel = document.getElementById("dashResultCount");
+      if (countLabel) {
+        countLabel.textContent = `Showing ${list.length} of ${allDashItems.length} cataloged records`;
+      }
+      if (!grid) return;
+
+      const isAdmin = currentUser?.role === "Admin";
+      const isStudent = currentUser?.role === "Student";
+
+      grid.innerHTML = list.length
+        ? list.map(i => `
+          <div class="col-md-6 col-xl-4">
+            <div class="card item-card h-100 shadow-sm">
+              ${i.photo_url
+                ? `<img src="${safeHtml(i.photo_url)}" class="card-img-top" alt="${safeHtml(i.item_name)}">`
+                : `<div class="no-photo p-4 text-center text-muted bg-light">No photo</div>`}
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                  <span class="small text-uppercase fw-semibold text-primary">${safeHtml(i.category?.name || "Uncategorized")}</span>
+                  <span class="badge bg-secondary status-${safeHtml(i.status)}">${safeHtml(i.status)}</span>
+                </div>
+                <h3 class="h6 mb-1">${safeHtml(i.item_name)}</h3>
+                <p class="small text-muted mb-1">
+                  <i class="bi bi-geo-alt me-1"></i>${safeHtml(i.location?.name || "—")} &middot; ${safeHtml(typeof formatDate === "function" ? formatDate(i.date_found) : i.date_found)}
+                </p>
+                <p class="small text-muted mb-0">${safeHtml(i.description || "")}</p>
+              </div>
+              <div class="card-footer bg-white border-top-0 pt-0">
+                ${i.status === "Available" && isStudent
+                  ? `<a class="btn btn-sm btn-primary w-100" href="modules/claim/claim-form.html?item=${i.id}">Verify &amp; Claim</a>`
+                  : isAdmin
+                    ? `<a class="btn btn-sm btn-outline-primary w-100" href="modules/found/items.html?q=${encodeURIComponent(i.item_name || "")}">Manage in Found Items</a>`
+                    : !currentUser && i.status === "Available"
+                      ? `<a class="btn btn-sm btn-outline-primary w-100" href="login.html">Login to Claim</a>`
+                      : `<span class="btn btn-sm btn-light disabled w-100">${safeHtml(i.status)}</span>`}
+              </div>
+            </div>
+          </div>`).join("")
+        : `<div class="col-12"><div class="alert alert-light border mb-0">No matching items found. Try clearing your filters.</div></div>`;
+    }
+
+    (async () => {
+      currentUser = await initLayout(null); // public page
+      if (currentUser) {
+        document.getElementById("welcome").textContent = "Hello, " + currentUser.name + "! You are logged in as " + currentUser.role + ".";
+      }
+      const links = QUICK_LINKS[currentUser ? currentUser.role : "guest"];
       document.getElementById("quick-links").innerHTML = links.map(l =>
         "<div class='col-md-6 col-xl-4'><a class='ll-action-card " + l.style + "' href='" + l.href + "'>" +
         "<i class='bi bi-" + l.icon + "'></i>" +
         "<div class='ll-action-title'>" + l.title + "</div>" +
         "<div class='small'>" + l.text + "</div></a></div>").join("");
+
+      // Load categories, locations, and found items for the live filter section
+      const [catRes, locRes, itemRes] = await Promise.all([
+        sb.from("category").select("id, name").order("name"),
+        sb.from("location").select("id, name").order("name"),
+        sb.from("found_item").select("*, category(name), location(name)").order("created_at", { ascending: false })
+      ]);
+
+      allDashItems = itemRes.data || [];
+
+      document.getElementById("countAll").textContent = allDashItems.length;
+      document.getElementById("countAvailable").textContent = allDashItems.filter(i => i.status === "Available").length;
+      document.getElementById("countClaimed").textContent = allDashItems.filter(i => i.status === "Claimed").length;
+      document.getElementById("countReturned").textContent = allDashItems.filter(i => i.status === "Returned").length;
+
+      buildFilterCheckboxes("filterCategories", catRes.data, allDashItems, "category_id", selectedCategories);
+      buildFilterCheckboxes("filterLocations", locRes.data, allDashItems, "location_id", selectedLocations);
+
+      renderDashboardItems();
+    })();
+
+    // Search & filter event bindings
+    (() => {
+      const form = document.getElementById("dashboardSearchForm");
+      const input = document.getElementById("dashSearchInput");
+      const clearBtn = document.getElementById("dashSearchClear");
+
+      const syncClear = () => {
+        if (clearBtn) clearBtn.classList.toggle("d-none", !input.value.trim());
+      };
+
+      input?.addEventListener("input", () => {
+        syncClear();
+        renderDashboardItems();
+      });
+
+      clearBtn?.addEventListener("click", () => {
+        input.value = "";
+        syncClear();
+        renderDashboardItems();
+        input.focus();
+      });
+
+      form?.addEventListener("submit", e => {
+        e.preventDefault();
+        renderDashboardItems();
+      });
+
+      document.querySelectorAll("#statusPills button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          syncStatusControls(btn.dataset.status || "");
+          renderDashboardItems();
+        });
+      });
+
+      document.querySelectorAll("input[name='sideStatus']").forEach(radio => {
+        radio.addEventListener("change", () => {
+          syncStatusControls(radio.value);
+          renderDashboardItems();
+        });
+      });
+
+      document.getElementById("filterTimeframe")?.addEventListener("change", renderDashboardItems);
+      document.getElementById("dashSort")?.addEventListener("change", renderDashboardItems);
+
+      document.getElementById("resetFiltersBtn")?.addEventListener("click", () => {
+        if (input) input.value = "";
+        syncClear();
+        selectedCategories.clear();
+        selectedLocations.clear();
+        document.querySelectorAll("#filterCategories input, #filterLocations input").forEach(cb => {
+          cb.checked = false;
+        });
+        syncStatusControls("");
+        const tf = document.getElementById("filterTimeframe");
+        if (tf) tf.value = "";
+        const sort = document.getElementById("dashSort");
+        if (sort) sort.value = "newest";
+        renderDashboardItems();
+      });
     })();
   </script>
 </body>

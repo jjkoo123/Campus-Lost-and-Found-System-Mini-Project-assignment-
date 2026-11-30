@@ -51,6 +51,13 @@ function safeEscape(str) {
   await loadDropdowns(); // data sharing: categories + locations come from C2
   await loadItems();
 
+  const qParam = (new URLSearchParams(window.location.search).get("q") || "").trim();
+ const searchBox = document.getElementById("fSearch");
+ if (qParam && searchBox) {
+  searchBox.value = qParam;
+  render();
+ }
+
   ["fSearch", "fCategory", "fLocation", "fStatus"].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
