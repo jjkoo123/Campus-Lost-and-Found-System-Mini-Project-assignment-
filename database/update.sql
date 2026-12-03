@@ -172,6 +172,119 @@ create policy "admin updates lost report status" on lost_report for update to au
     using (is_admin()) with check (is_admin());
 
 
+-- 4d. Claims (Member A): a student cannot claim an item they turned in;
+--     "Claimed" = the item has a pending claim (set automatically)
+create or replace function check_claim_rules()
+returns trigger
+language plpgsql security definer set search_path = public
+as $$
+begin
+    if tg_op = 'INSERT' then
+        -- "Claimed" = the item already has a pending claim; others may still claim it
+        if (select status from found_item where id = new.found_item_id) not in ('Available', 'Claimed') then
+            raise exception 'This item is not available for claiming.';
+        end if;
+        -- the student who turned the item in wrote its hidden detail, so they cannot claim it
+        if (select created_by from found_item where id = new.found_item_id) = new.user_id then
+            raise exception 'You cannot claim an item you turned in yourself.';
+        end if;
+        new.status := 'Pending';
+    end if;
+
+    if tg_op = 'UPDATE' and not is_admin() then
+        if old.status <> 'Pending' then
+            raise exception 'You can only edit a claim while it is Pending.';
+        end if;
+        if new.status <> old.status
+           or new.admin_remark is distinct from old.admin_remark then
+            raise exception 'Only admin can approve or reject a claim.';
+        end if;
+        if new.found_item_id <> old.found_item_id then
+            raise exception 'You cannot change the item of a claim.';
+        end if;
+    end if;
+
+    return new;
+end;
+$$;
+create or replace function sync_item_claim_status()
+returns trigger
+language plpgsql security definer set search_path = public
+as $$
+declare
+    v_item bigint;
+begin
+    if tg_op = 'DELETE' then v_item := old.found_item_id; else v_item := new.found_item_id; end if;
+    update found_item f
+    set status = case
+            when exists (select 1 from claim c where c.found_item_id = v_item and c.status = 'Pending')
+            then 'Claimed' else 'Available' end
+    where f.id = v_item and f.status in ('Available', 'Claimed');
+    return null;
+end;
+$$;
+
+drop trigger if exists claim_sync_item_status on claim;
+create trigger claim_sync_item_status
+    after insert or update or delete on claim
+    for each row execute function sync_item_claim_status();
+
+-- bring existing items in step once
+update found_item f set status = 'Claimed'
+where f.status = 'Available'
+  and exists (select 1 from claim c where c.found_item_id = f.id and c.status = 'Pending');
+
+
+-- 4e. Auto-match when a new found item is added (Member B unique feature, other direction)
+create or replace function match_new_found_item()
+returns trigger
+language plpgsql security definer set search_path = public
+as $$
+declare
+    r record;
+    w text;
+    found_text text := lower(new.item_name || ' ' || coalesce(new.description, ''));
+begin
+    for r in
+        select * from lost_report
+        where status = 'Lost'
+          and category_id = new.category_id
+          and location_id = new.location_id
+          and abs(date_lost - new.date_found) <= 7
+    loop
+        for w in
+            select distinct m[1] from regexp_matches(lower(r.item_name || ' ' || r.description), '[a-z0-9]{3,}', 'g') as m
+        loop
+            if w not in ('the', 'and', 'with', 'for', 'was', 'lost', 'near', 'from', 'this', 'that')
+               and position(w in found_text) > 0 then
+                insert into notification (user_id, title, message, type)
+                values (r.user_id, 'Possible Match Found!',
+                        'A new found item "' || new.item_name || '" (FI' || lpad(new.id::text, 3, '0') ||
+                        ') may match your lost report "' || r.item_name || '". Check Found Items to claim it.',
+                        'Match');
+                exit;   -- one notification per lost report
+            end if;
+        end loop;
+    end loop;
+    return new;
+end;
+$$;
+
+drop trigger if exists found_item_auto_match on found_item;
+create trigger found_item_auto_match
+    after insert on found_item
+    for each row execute function match_new_found_item();
+
+
+-- 4f. Photo storage folders + upload rules (safe to run again)
+insert into storage.buckets (id, name, public)
+values ('lost-photos', 'lost-photos', true), ('item-photo', 'item-photo', true)
+on conflict (id) do nothing;
+drop policy if exists "logged-in users upload lost photos" on storage.objects;
+create policy "logged-in users upload lost photos" on storage.objects for insert to authenticated
+    with check (bucket_id = 'lost-photos');
+
+
 -- 5. Admin account: give the admin login an Admin profile.
 --    The login itself must be created first in:
 --    Authentication > Users > Add user  (admin@tarc.edu.my, tick "Auto Confirm User")

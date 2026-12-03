@@ -177,7 +177,10 @@
       ],
       Admin: [
         { title: "Review Claims", text: "Compare each claimant's proof with the hidden detail.", href: "modules/claim/admin-claims.html", icon: "clipboard-check", style: "navy" },
-        { title: "Send Announcements", text: "Broadcast campus-wide lost & found notifications.", href: "modules/notification/notifications.html", icon: "megaphone", style: "amber" },
+        { title: "Found Items", text: "Record, edit or delete items handed in to the Security Office.", href: "modules/found/items.html", icon: "box", style: "amber" },
+        { title: "Lost Reports", text: "See students' lost reports and mark returned items as Found.", href: "modules/lost/admin-lost-reports.html", icon: "flag", style: "" },
+        { title: "Categories & Locations", text: "Manage the lists used in every form.", href: "modules/location/locations.html", icon: "geo-alt", style: "" },
+        { title: "Send Announcements", text: "Broadcast campus-wide lost & found notifications.", href: "modules/notification/notifications.html", icon: "megaphone", style: "" },
         { title: "Chat with Students", text: "Reply to students' messages.", href: "modules/chat/chat.html", icon: "chat-dots", style: "" },
         { title: "Manage Users", text: "Search, deactivate or reactivate accounts.", href: "modules/user/admin-users.html", icon: "people", style: "" }
       ]
@@ -290,14 +293,16 @@
                   <span class="small text-uppercase fw-semibold text-primary">${safeHtml(i.category?.name || "Uncategorized")}</span>
                   <span class="badge bg-secondary status-${safeHtml(i.status)}">${safeHtml(i.status)}</span>
                 </div>
-                <h3 class="h6 mb-1">${safeHtml(i.item_name)}</h3>
+                <h3 class="h6 mb-1">${currentUser ? `<a href="modules/found/item.html?id=${i.id}" class="text-reset">${safeHtml(i.item_name)}</a>` : safeHtml(i.item_name)}</h3>
                 <p class="small text-muted mb-1">
                   <i class="bi bi-geo-alt me-1"></i>${safeHtml(i.location?.name || "—")} &middot; ${safeHtml(typeof formatDate === "function" ? formatDate(i.date_found) : i.date_found)}
                 </p>
                 <p class="small text-muted mb-0">${safeHtml(i.description || "")}</p>
               </div>
               <div class="card-footer bg-white border-top-0 pt-0">
-                ${i.status === "Available" && isStudent
+                ${isStudent && i.created_by === currentUser.id
+                  ? `<a class="btn btn-sm btn-light w-100" href="modules/found/item.html?id=${i.id}">You turned this in</a>`
+                  : isStudent && (i.status === "Available" || i.status === "Claimed")
                   ? `<a class="btn btn-sm btn-primary w-100" href="modules/claim/claim-form.html?item=${i.id}">Verify &amp; Claim</a>`
                   : isAdmin
                     ? `<a class="btn btn-sm btn-outline-primary w-100" href="modules/found/items.html?q=${encodeURIComponent(i.item_name || "")}">Manage in Found Items</a>`

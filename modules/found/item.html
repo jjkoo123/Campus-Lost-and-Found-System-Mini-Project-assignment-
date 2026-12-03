@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Item Details | LostLink</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+  <style>
+    .item-detail-photo { width: 100%; max-height: 360px; object-fit: contain; background: #f1f4f9; border-radius: 12px; }
+    .item-detail-nophoto { height: 220px; display: flex; align-items: center; justify-content: center; background: #f1f4f9; border-radius: 12px; }
+  </style>
+</head>
+<body data-root="../../">
+  <div id="navbar"></div>
+
+  <main class="container py-4">
+    <a href="items.html" class="small"><i class="bi bi-arrow-left"></i> Back to Found Items</a>
+    <div id="message" class="mt-3"></div>
+
+    <div class="row g-4 mt-1 d-none" id="item-section">
+      <!-- Photo + public details -->
+      <div class="col-lg-7">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <img id="item-photo" class="item-detail-photo mb-3 d-none" alt="Photo of the found item">
+            <div id="item-nophoto" class="item-detail-nophoto text-muted mb-3 d-none">No photo</div>
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <h1 class="h4 mb-1" id="item-name"></h1>
+              <span id="item-status"></span>
+            </div>
+            <div class="row g-3 mt-1">
+              <div class="col-sm-4"><div class="small text-muted">Category</div><div id="item-category" class="fw-semibold"></div></div>
+              <div class="col-sm-4"><div class="small text-muted">Found at</div><div id="item-location" class="fw-semibold"></div></div>
+              <div class="col-sm-4"><div class="small text-muted">Date found</div><div id="item-date" class="fw-semibold"></div></div>
+            </div>
+            <div class="mt-3"><div class="small text-muted">Description</div><div id="item-description"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action panel -->
+      <div class="col-lg-5">
+        <div class="card shadow-sm mb-3">
+          <div class="card-body">
+            <h2 class="h6">Is this yours?</h2>
+            <p class="small text-muted mb-3">Describe something only the owner would know. The Security Office compares your answer with a hidden detail of the item.</p>
+            <div id="item-action"></div>
+          </div>
+        </div>
+
+        <!-- Admin only: hidden detail and storage place -->
+        <div class="card shadow-sm d-none" id="secret-card">
+          <div class="card-body">
+            <h2 class="h6"><i class="bi bi-lock"></i> Admin only</h2>
+            <div class="small text-muted">Hidden detail</div>
+            <div id="secret-detail" class="mb-2"></div>
+            <div class="small text-muted">Storage place</div>
+            <div id="secret-storage"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="../../assets/js/supabase.js"></script>
+  <script src="../../assets/js/utils.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script src="item.js"></script>
+</body>
+</html>

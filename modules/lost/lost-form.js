@@ -6,6 +6,7 @@
 let me = null;
 const editId = getQueryParam("id");       // null = Create mode, number = Edit mode
 let existingPhotoUrl = null;              // keeps the old photo if user doesn't upload a new one
+let originalReport = null;                // the report before editing (to see if matching details changed)
 
 const form = document.getElementById("lost-form");
 const descInput = document.getElementById("description");
@@ -81,6 +82,7 @@ async function loadReportForEdit() {
         return;
     }
 
+    originalReport = report;
     document.getElementById("item-name").value = report.item_name;
     document.getElementById("category-id").value = report.category_id;
     document.getElementById("location-id").value = report.location_id;
@@ -244,7 +246,14 @@ form.addEventListener("submit", async (e) => {
                 .update(payload).eq("id", editId).eq("user_id", me.id);
             if (error) throw error;
 
-            showMessage("message", "success", "Lost report updated! Redirecting...");
+            // Run the auto-match again if a detail used for matching was changed
+            const changed = !originalReport || ["item_name", "category_id", "location_id", "date_lost", "description"]
+                .some(k => String(originalReport[k]) !== String(payload[k]));
+            const matches = changed && (!originalReport || originalReport.status === "Lost") ? await runAutoMatch({ ...payload, id: Number(editId) }) : 0;
+            const matchNote = matches > 0
+                ? " 🎉 " + matches + " possible match(es) found — check your Notifications!"
+                : "";
+            showMessage("message", "success", "Lost report updated!" + matchNote + " Redirecting...");
         } else {
             // CREATE
             const { data: created, error } = await sb.from("lost_report")

@@ -7,6 +7,18 @@ let me = null;
 let editClaimId = getQueryParam("id");    // set when editing
 let itemId = getQueryParam("item");       // set when claiming a new item
 
+// An item can be claimed while it is "Available" or "Claimed" (= already has a pending claim;
+// the admin compares all claims and approves the right one)
+const CLAIMABLE = ["Available", "Claimed"];
+
+// Why this student cannot claim this item ("" = can claim)
+function claimProblem(item) {
+    if (!item) return "Found item not found.";
+    if (!CLAIMABLE.includes(item.status)) return "This item is " + item.status + " and cannot be claimed.";
+    if (item.created_by === me.id) return "You turned in this item yourself, so you cannot claim it.";
+    return "";
+}
+
 const form = document.getElementById("claim-form");
 const proofInput = document.getElementById("proof-description");
 
@@ -21,7 +33,7 @@ async function showItem(id) {
     if (!id) { card.classList.add("d-none"); return null; }
 
     const { data: item, error } = await sb.from("found_item")
-        .select("id, item_name, description, date_found, photo_url, status, category(name), location(name)")
+        .select("id, item_name, description, date_found, photo_url, status, created_by, category(name), location(name)")
         .eq("id", id).single();
 
     if (error || !item) {
@@ -47,11 +59,11 @@ async function showItem(id) {
 // Dropdown of available items (used when no ?item= in the URL)
 async function loadAvailableItems() {
     const { data, error } = await sb.from("found_item")
-        .select("id, item_name").eq("status", "Available").order("id", { ascending: false });
+        .select("id, item_name, created_by").in("status", CLAIMABLE).order("id", { ascending: false });
     if (error) { showMessage("message", "error", friendlyError(error)); return; }
 
     const select = document.getElementById("item-select");
-    data.forEach(item => {
+    data.filter(item => item.created_by !== me.id).forEach(item => {
         const opt = document.createElement("option");
         opt.value = item.id;
         opt.textContent = displayId("FI", item.id) + " - " + item.item_name;
@@ -144,10 +156,12 @@ form.addEventListener("submit", async (e) => {
 });
 
 async function createClaim(proof, mark) {
-    // Rule 1: item must be "Available" (check again - it may have changed)
-    const { data: item } = await sb.from("found_item").select("status").eq("id", itemId).single();
-    if (!item || item.status !== "Available") {
-        showMessage("message", "error", "Sorry, this item is no longer available for claiming.");
+    // Rule 1: item must still be claimable and not turned in by this student (check again - it may have changed)
+    const { data: item } = await sb.from("found_item").select("status, created_by").eq("id", itemId).single();
+    const problem = claimProblem(item);
+    if (problem) {
+        showMessage("message", "error", item && CLAIMABLE.includes(item.status) ? problem
+            : "Sorry, this item is no longer available for claiming.");
         return;
     }
 
@@ -205,8 +219,9 @@ async function updateClaim(proof, mark) {
         await loadClaimForEdit();
     } else if (itemId) {
         const item = await showItem(itemId);
-        if (item && item.status !== "Available") {
-            showMessage("message", "error", "This item is " + item.status + " and cannot be claimed.");
+        const problem = item ? claimProblem(item) : "";
+        if (problem) {
+            showMessage("message", "error", problem);
             document.getElementById("submit-btn").disabled = true;
         }
     } else {

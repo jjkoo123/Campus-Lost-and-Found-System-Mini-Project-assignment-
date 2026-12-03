@@ -278,8 +278,13 @@ language plpgsql security definer set search_path = public
 as $$
 begin
     if tg_op = 'INSERT' then
-        if (select status from found_item where id = new.found_item_id) <> 'Available' then
+        -- "Claimed" = the item already has a pending claim; others may still claim it
+        if (select status from found_item where id = new.found_item_id) not in ('Available', 'Claimed') then
             raise exception 'This item is not available for claiming.';
+        end if;
+        -- the student who turned the item in wrote its hidden detail, so they cannot claim it
+        if (select created_by from found_item where id = new.found_item_id) = new.user_id then
+            raise exception 'You cannot claim an item you turned in yourself.';
         end if;
         new.status := 'Pending';
     end if;
@@ -304,6 +309,30 @@ $$;
 create trigger claim_rules
     before insert or update on claim
     for each row execute function check_claim_rules();
+
+-- Keep the found item's status in step with its claims:
+--   at least one pending claim -> "Claimed", none -> "Available".
+--   A "Returned" item is never changed here (approving a claim returns it).
+create or replace function sync_item_claim_status()
+returns trigger
+language plpgsql security definer set search_path = public
+as $$
+declare
+    v_item bigint;
+begin
+    if tg_op = 'DELETE' then v_item := old.found_item_id; else v_item := new.found_item_id; end if;
+    update found_item f
+    set status = case
+            when exists (select 1 from claim c where c.found_item_id = v_item and c.status = 'Pending')
+            then 'Claimed' else 'Available' end
+    where f.id = v_item and f.status in ('Available', 'Claimed');
+    return null;
+end;
+$$;
+
+create trigger claim_sync_item_status
+    after insert or update or delete on claim
+    for each row execute function sync_item_claim_status();
 
 alter table claim enable row level security;
 
@@ -355,6 +384,63 @@ select id, 'Admin', 'ADMIN', email, 'Admin'
 from auth.users
 where email = 'admin@tarc.edu.my';
 
+
+-- =====================================================================
+-- 6b. AUTO-MATCH for new found items
+-- =====================================================================
+-- Auto-match (B2 unique feature, other direction): when a new found item is added,
+-- tell every student whose "Lost" report has the same category and location,
+-- a date within 7 days, and a word (3+ letters) that also appears in the found item.
+create or replace function match_new_found_item()
+returns trigger
+language plpgsql security definer set search_path = public
+as $$
+declare
+    r record;
+    w text;
+    found_text text := lower(new.item_name || ' ' || coalesce(new.description, ''));
+begin
+    for r in
+        select * from lost_report
+        where status = 'Lost'
+          and category_id = new.category_id
+          and location_id = new.location_id
+          and abs(date_lost - new.date_found) <= 7
+    loop
+        for w in
+            select distinct m[1] from regexp_matches(lower(r.item_name || ' ' || r.description), '[a-z0-9]{3,}', 'g') as m
+        loop
+            if w not in ('the', 'and', 'with', 'for', 'was', 'lost', 'near', 'from', 'this', 'that')
+               and position(w in found_text) > 0 then
+                insert into notification (user_id, title, message, type)
+                values (r.user_id, 'Possible Match Found!',
+                        'A new found item "' || new.item_name || '" (FI' || lpad(new.id::text, 3, '0') ||
+                        ') may match your lost report "' || r.item_name || '". Check Found Items to claim it.',
+                        'Match');
+                exit;   -- one notification per lost report
+            end if;
+        end loop;
+    end loop;
+    return new;
+end;
+$$;
+
+create trigger found_item_auto_match
+    after insert on found_item
+    for each row execute function match_new_found_item();
+
+
+-- =====================================================================
+-- Photo storage folders (Supabase Storage) + upload rules
+-- =====================================================================
+insert into storage.buckets (id, name, public)
+values ('lost-photos', 'lost-photos', true), ('item-photo', 'item-photo', true)
+on conflict (id) do nothing;
+
+create policy "logged-in users upload lost photos" on storage.objects for insert to authenticated
+    with check (bucket_id = 'lost-photos');
+create policy "logged-in users upload item photos" on storage.objects for insert to authenticated
+    with check (bucket_id = 'item-photo');
 
 -- =====================================================================
 -- 7. CHAT  (live chat between each student and the admin)
