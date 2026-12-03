@@ -58,6 +58,9 @@ function safeEscape(str) {
   render();
  }
 
+  // "Turn In a Found Item" on the home page opens the Add form straight away
+  if (new URLSearchParams(window.location.search).get("add") === "1") openAdd();
+
   ["fSearch", "fCategory", "fLocation", "fStatus"].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
