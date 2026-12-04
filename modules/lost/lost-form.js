@@ -267,13 +267,6 @@ form.addEventListener("submit", async (e) => {
             showMessage("message", "success", "Lost report submitted!" + matchNote + " Redirecting...");
         }
 
-        const matches = await runAutoMatch(payload);
-        const actionText = editId ? "Lost report updated!" : "Lost report submitted!";
-        const msg = matches > 0
-            ? actionText + " " + matches + " possible match(es) found — check your Notifications!"
-            : actionText;
-        showMessage("message", "success", msg);
-
         setTimeout(() => { window.location.href = "my-lost-reports.html"; }, 1800);
     } catch (err) {
         showMessage("message", "error", friendlyError(err));
