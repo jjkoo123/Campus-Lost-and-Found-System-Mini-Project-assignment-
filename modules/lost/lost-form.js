@@ -243,20 +243,19 @@ form.addEventListener("submit", async (e) => {
             const { error } = await sb.from("lost_report")
                 .update(payload).eq("id", editId).eq("user_id", me.id);
             if (error) throw error;
-
-            showMessage("message", "success", "Lost report updated! Redirecting...");
         } else {
             // CREATE
             const { data: created, error } = await sb.from("lost_report")
                 .insert({ ...payload, user_id: me.id }).select().single();
             if (error) throw error;
-
-            const matches = await runAutoMatch(payload);
-            const matchNote = matches > 0
-                ? " Report updated! " + matches + " possible match(es) found — check your Notifications!"
-                : "Report updated successfully!";
-            showMessage("message", "success", msg);
         }
+
+        const matches = await runAutoMatch(payload);
+        const actionText = editId ? "Lost report updated!" : "Lost report submitted!";
+        const msg = matches > 0
+            ? actionText + " " + matches + " possible match(es) found — check your Notifications!"
+            : actionText;
+        showMessage("message", "success", msg);
 
         setTimeout(() => { window.location.href = "my-lost-reports.html"; }, 1800);
     } catch (err) {
