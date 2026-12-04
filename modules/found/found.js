@@ -58,6 +58,9 @@ function safeEscape(str) {
   render();
  }
 
+  // "Turn In a Found Item" on the home page opens the Add form straight away
+  if (new URLSearchParams(window.location.search).get("add") === "1") openAdd();
+
   ["fSearch", "fCategory", "fLocation", "fStatus"].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
@@ -143,9 +146,12 @@ function render() {
             <p class="small mb-0">${safeEscape(i.description || "")}</p>
           </div>
           <div class="card-footer bg-white d-flex gap-1">
-            ${i.status === "Available" && !isAdmin
-              ? `<a class="btn btn-sm btn-primary" href="../claim/claim-form.html?item=${i.id}">Claim this item</a>`
-              : ""}
+            <a class="btn btn-sm btn-outline-secondary" href="item.html?id=${i.id}">View</a>
+            ${!isAdmin && i.created_by === me.id
+              ? '<span class="small text-muted align-self-center">You turned this in</span>'
+              : !isAdmin && ["Available", "Claimed"].includes(i.status)
+                ? `<a class="btn btn-sm btn-primary" href="../claim/claim-form.html?item=${i.id}">Claim this item</a>`
+                : ""}
             ${isAdmin
               ? `<button type="button" class="btn btn-sm btn-outline-primary" onclick="openEdit(${i.id})">Edit</button>
                  <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteItem(${i.id}, '${safeEscape(i.item_name).replace(/'/g, "\\'")}')">Delete</button>`
@@ -308,11 +314,28 @@ async function deleteItem(id, name) {
     return notify("danger", `Cannot delete "${name}": it has an approved claim.`);
   }
 
-  if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  // Students with a pending claim on this item are told that it was removed
+  const { data: pending } = await sb
+    .from("claim")
+    .select("user_id")
+    .eq("found_item_id", id)
+    .eq("status", "Pending");
+  const extra = pending && pending.length ? `\n\n${pending.length} pending claim(s) will also be removed and the students notified.` : "";
+
+  if (!confirm(`Delete "${name}"? This cannot be undone.${extra}`)) return;
 
   const { error } = await sb.from("found_item").delete().eq("id", id);
   if (error) {
     return notify("danger", error.message);
+  }
+
+  for (const c of (pending || [])) {
+    await sb.from("notification").insert({
+      user_id: c.user_id,
+      title: "Found item removed",
+      message: `The found item "${name}" was removed by the Security Office, so your claim for it was cancelled. Please chat with the Security Office if you have questions.`,
+      type: "Claim"
+    });
   }
 
   notify("success", "Item deleted.");

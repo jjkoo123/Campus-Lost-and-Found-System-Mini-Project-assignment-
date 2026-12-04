@@ -236,6 +236,35 @@ h1, .h1 { color: var(--ll-navy-dark); }
 .ll-action-card.amber { background: linear-gradient(135deg, #fbbf24, #f59e0b); border-color: #f59e0b; color: #2a1700; }
 .ll-action-card.amber:hover { color: #2a1700; }
 
+/* Home page: the two big blue and orange cards */
+.ll-hero-card {
+    position: relative; overflow: hidden; height: 100%; min-height: 250px; padding: 1.75rem;
+    border-radius: 1.25rem; display: flex; flex-direction: column;
+}
+.ll-hero-card::after {   /* soft circle in the corner */
+    content: ""; position: absolute; width: 220px; height: 220px; right: -60px; bottom: -80px;
+    border-radius: 50%; background: rgba(255, 255, 255, 0.08);
+}
+.ll-hero-card.navy { background: linear-gradient(135deg, #1e3a8a, #00236f); color: #fff; }
+.ll-hero-card.amber { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #2a1700; }
+.ll-hero-card-tag {
+    align-self: flex-start; font-size: 0.75rem; font-weight: 700; padding: 0.3rem 0.7rem; border-radius: 0.5rem;
+    background: rgba(255, 255, 255, 0.15);
+}
+.ll-hero-card.amber .ll-hero-card-tag { background: rgba(42, 23, 0, 0.12); }
+.ll-hero-card-title { font-family: var(--ll-heading-font); font-weight: 800; font-size: 1.6rem; margin: 1rem 0 0.4rem; }
+.ll-hero-card-text { opacity: 0.9; max-width: 30rem; }
+.ll-hero-card-foot {
+    margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+    position: relative; z-index: 1;
+}
+.ll-hero-card-btn { font-weight: 600; border-radius: 0.6rem; padding: 0.5rem 1.1rem; }
+.ll-hero-card.navy .ll-hero-card-btn { background: #fff; color: #00236f; }
+.ll-hero-card.navy .ll-hero-card-btn:hover { background: #e8edfb; color: #00236f; }
+.ll-hero-card.amber .ll-hero-card-btn { background: #2a1700; color: #fff; }
+.ll-hero-card.amber .ll-hero-card-btn:hover { background: #3d2400; color: #fff; }
+.ll-hero-card-note { font-size: 0.8rem; opacity: 0.85; }
+
 /* Breadcrumb line under the top bar */
 .ll-breadcrumb {
     padding: 0.6rem 1.25rem; font-size: 0.8rem; color: var(--ll-muted);

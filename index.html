@@ -15,8 +15,8 @@
     <h1 class="display-6 mt-2 mb-2">Reuniting Students with their Valuables</h1>
     <p id="welcome" class="text-muted mb-4">Lost something on campus? Log in to claim found items and chat with the security office.</p>
 
-    <!-- Quick links (above search & filters) -->
-    <div class="row g-3 mb-4" id="quick-links"></div>
+    <!-- Two main action cards: blue (lost) and orange (found) -->
+    <div class="row g-4 mb-4" id="quick-links"></div>
 
     <!-- Search bar placed under Quick Links -->
     <div class="card border-0 shadow-sm mb-3">
@@ -162,24 +162,31 @@
   <script src="assets/js/utils.js"></script>
   <script src="assets/js/layout.js"></script>
   <script>
-    const QUICK_LINKS = {
+    // Blue card = lost side, orange card = found side (text changes with the role)
+    const HERO_CARDS = {
       guest: [
-        { title: "Login", text: "Sign in to claim items and chat with the security office.", href: "login.html", icon: "box-arrow-in-right", style: "navy" },
-        { title: "Create an Account", text: "New here? Register with your student ID.", href: "register.html", icon: "person-plus", style: "amber" }
+        { style: "navy", tag: "Student Service", icon: "search", title: "Report a Lost Item",
+          text: "Lost something on campus? Log in to file a lost report and get an alert when a matching item is handed in.",
+          btn: "Log in to Report", btnIcon: "box-arrow-in-right", href: "login.html", note: "Free for all students" },
+        { style: "amber", tag: "Finder Desk", icon: "box-seam", title: "Turn In a Found Item",
+          text: "Found a phone, card or keys? Log in to record it so the owner can find it and claim it.",
+          btn: "Create an Account", btnIcon: "person-plus", href: "register.html", note: "Register with your student ID" }
       ],
       Student: [
-        { title: "Report a Lost Item", text: "File a lost report and get automatic match alerts.", href: "modules/lost/lost-form.html", icon: "exclamation-triangle", style: "navy" },
-        { title: "My Lost Reports", text: "Track, edit or delete your lost reports.", href: "modules/lost/my-lost-reports.html", icon: "flag", style: "amber" },
-        { title: "My Claims", text: "Claim a found item and track your claim status.", href: "modules/claim/my-claims.html", icon: "patch-check", style: "" },
-        { title: "Notifications", text: "View match alerts, claim updates, and announcements.", href: "modules/notification/notifications.html", icon: "bell", style: "" },
-        { title: "Chat with Security Office", text: "Ask the admin about a lost or found item.", href: "modules/chat/chat.html", icon: "chat-dots", style: "" },
-        { title: "My Profile", text: "Update your details or change your password.", href: "modules/user/profile.html", icon: "person", style: "" }
+        { style: "navy", tag: "Student Service", icon: "search", title: "Report a Lost Item",
+          text: "Tell us what you lost, where and when. LostLink checks the found items and alerts you when one may match.",
+          btn: "File Lost Report", btnIcon: "plus-lg", href: "modules/lost/lost-form.html", note: "Match alerts are on" },
+        { style: "amber", tag: "Finder Desk", icon: "box-seam", title: "Turn In a Found Item",
+          text: "Found something that isn't yours? Record it here and hand it to the Security Office so the owner can claim it.",
+          btn: "Turn In Item", btnIcon: "box-arrow-in-down", href: "modules/found/items.html?add=1", note: "Owners verify with a hidden detail" }
       ],
       Admin: [
-        { title: "Review Claims", text: "Compare each claimant's proof with the hidden detail.", href: "modules/claim/admin-claims.html", icon: "clipboard-check", style: "navy" },
-        { title: "Send Announcements", text: "Broadcast campus-wide lost & found notifications.", href: "modules/notification/notifications.html", icon: "megaphone", style: "amber" },
-        { title: "Chat with Students", text: "Reply to students' messages.", href: "modules/chat/chat.html", icon: "chat-dots", style: "" },
-        { title: "Manage Users", text: "Search, deactivate or reactivate accounts.", href: "modules/user/admin-users.html", icon: "people", style: "" }
+        { style: "navy", tag: "Security Office", icon: "clipboard-check", title: "Review Claims",
+          text: "Compare each claimant's proof with the hidden detail of the item, then approve or reject the claim.",
+          btn: "Review Claims", btnIcon: "arrow-right", href: "modules/claim/admin-claims.html", note: "Claim Proof Check" },
+        { style: "amber", tag: "Finder Desk", icon: "box-seam", title: "Record a Found Item",
+          text: "Record an item handed in to the counter, with its hidden detail and storage place.",
+          btn: "Add Found Item", btnIcon: "plus-lg", href: "modules/found/items.html?add=1", note: "Hidden details stay admin-only" }
       ]
     };
 
@@ -290,14 +297,16 @@
                   <span class="small text-uppercase fw-semibold text-primary">${safeHtml(i.category?.name || "Uncategorized")}</span>
                   <span class="badge bg-secondary status-${safeHtml(i.status)}">${safeHtml(i.status)}</span>
                 </div>
-                <h3 class="h6 mb-1">${safeHtml(i.item_name)}</h3>
+                <h3 class="h6 mb-1">${currentUser ? `<a href="modules/found/item.html?id=${i.id}" class="text-reset">${safeHtml(i.item_name)}</a>` : safeHtml(i.item_name)}</h3>
                 <p class="small text-muted mb-1">
                   <i class="bi bi-geo-alt me-1"></i>${safeHtml(i.location?.name || "—")} &middot; ${safeHtml(typeof formatDate === "function" ? formatDate(i.date_found) : i.date_found)}
                 </p>
                 <p class="small text-muted mb-0">${safeHtml(i.description || "")}</p>
               </div>
               <div class="card-footer bg-white border-top-0 pt-0">
-                ${i.status === "Available" && isStudent
+                ${isStudent && i.created_by === currentUser.id
+                  ? `<a class="btn btn-sm btn-light w-100" href="modules/found/item.html?id=${i.id}">You turned this in</a>`
+                  : isStudent && (i.status === "Available" || i.status === "Claimed")
                   ? `<a class="btn btn-sm btn-primary w-100" href="modules/claim/claim-form.html?item=${i.id}">Verify &amp; Claim</a>`
                   : isAdmin
                     ? `<a class="btn btn-sm btn-outline-primary w-100" href="modules/found/items.html?q=${encodeURIComponent(i.item_name || "")}">Manage in Found Items</a>`
@@ -315,12 +324,15 @@
       if (currentUser) {
         document.getElementById("welcome").textContent = "Hello, " + currentUser.name + "! You are logged in as " + currentUser.role + ".";
       }
-      const links = QUICK_LINKS[currentUser ? currentUser.role : "guest"];
-      document.getElementById("quick-links").innerHTML = links.map(l =>
-        "<div class='col-md-6 col-xl-4'><a class='ll-action-card " + l.style + "' href='" + l.href + "'>" +
-        "<i class='bi bi-" + l.icon + "'></i>" +
-        "<div class='ll-action-title'>" + l.title + "</div>" +
-        "<div class='small'>" + l.text + "</div></a></div>").join("");
+      const cards = HERO_CARDS[currentUser ? currentUser.role : "guest"];
+      document.getElementById("quick-links").innerHTML = cards.map(c =>
+        "<div class='col-md-6'><div class='ll-hero-card " + c.style + "'>" +
+        "<div class='ll-hero-card-tag'><i class='bi bi-" + c.icon + "'></i> " + c.tag + "</div>" +
+        "<h2 class='ll-hero-card-title'>" + c.title + "</h2>" +
+        "<p class='ll-hero-card-text'>" + c.text + "</p>" +
+        "<div class='ll-hero-card-foot'>" +
+        "<a class='btn ll-hero-card-btn' href='" + c.href + "'><i class='bi bi-" + c.btnIcon + "'></i> " + c.btn + "</a>" +
+        "<span class='ll-hero-card-note'>" + c.note + "</span></div></div></div>").join("");
 
       // Load categories, locations, and found items for the live filter section
       const [catRes, locRes, itemRes] = await Promise.all([
