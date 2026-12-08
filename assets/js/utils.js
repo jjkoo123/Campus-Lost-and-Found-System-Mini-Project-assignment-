@@ -51,6 +51,14 @@ function displayId(prefix, number) {
     return prefix + String(number).padStart(3, "0");
 }
 
+// Local date -> "YYYY-MM-DD" (uses the user's own time zone, not UTC).
+// toISOString() is UTC, so before 8am in Malaysia it would give yesterday.
+function localDateStr(d = new Date()) {
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + mm + "-" + dd;
+}
+
 // "2026-11-04" or a timestamp -> "04/11/2026"
 function formatDate(value) {
     if (!value) return "-";

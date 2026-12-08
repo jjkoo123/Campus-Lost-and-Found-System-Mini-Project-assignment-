@@ -45,7 +45,7 @@ function safeEscape(str) {
 
   const dateInput = document.getElementById("itemDate");
   if (dateInput) {
-    dateInput.max = new Date().toISOString().split("T")[0];
+    dateInput.max = localDateStr();
   }
 
   await loadDropdowns(); // data sharing: categories + locations come from C2
@@ -168,7 +168,7 @@ function openAdd() {
   if (typeof clearMessage === "function") clearMessage("formMsg");
   document.getElementById("itemId").value = "";
   document.getElementById("modalTitle").textContent = "Add found item";
-  document.getElementById("itemDate").value = new Date().toISOString().split("T")[0];
+  document.getElementById("itemDate").value = localDateStr();
   if (modal) modal.show();
 }
 
@@ -212,7 +212,7 @@ document.getElementById("itemForm").addEventListener("submit", async e => {
   }
   const v = k => (document.getElementById(k)?.value || "").trim();
   const file = document.getElementById("itemPhoto")?.files?.[0];
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = localDateStr();
 
   // ---- input validation ----
   if (!v("itemName")) return notify("danger", "Item name is required.", "formMsg");

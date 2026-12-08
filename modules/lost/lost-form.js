@@ -14,7 +14,7 @@ const photoInput = document.getElementById("photo");
 const photoPreview = document.getElementById("photo-preview");
 
 // Prevent picking a future date in the calendar picker
-const todayStr = new Date().toISOString().split("T")[0];
+const todayStr = localDateStr();
 document.getElementById("date-lost").max = todayStr;
 
 // Live character counter
@@ -163,7 +163,7 @@ async function uploadPhoto(file) {
 // ---------- 5. Unique Feature: Auto-Match ----------
 // Checks found_item for: same category + same location + date within 7 days + matching keyword
 async function runAutoMatch(lostReport) {
-    const lostDate = new Date(lostReport.date_lost);
+    const lostDate = new Date(lostReport.date_lost + "T00:00:00"); // local midnight
     const minDate = new Date(lostDate); minDate.setDate(minDate.getDate() - 7);
     const maxDate = new Date(lostDate); maxDate.setDate(maxDate.getDate() + 7);
 
@@ -172,8 +172,8 @@ async function runAutoMatch(lostReport) {
         .eq("status", "Available")
         .eq("category_id", lostReport.category_id)
         .eq("location_id", lostReport.location_id)
-        .gte("date_found", minDate.toISOString().split("T")[0])
-        .lte("date_found", maxDate.toISOString().split("T")[0]);
+        .gte("date_found", localDateStr(minDate))
+        .lte("date_found", localDateStr(maxDate));
 
     if (!candidates || candidates.length === 0) return 0;
 
