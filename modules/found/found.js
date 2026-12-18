@@ -202,9 +202,27 @@ async function openEdit(id) {
   if (modal) modal.show();
 }
 
+// Save button is locked while saving, so clicking it many times only saves once
+let saving = false;
 document.getElementById("itemForm").addEventListener("submit", async e => {
   e.preventDefault();
+  if (saving) return;
 
+  const btn = document.getElementById("itemSave");
+  const btnText = btn.textContent;
+  saving = true;
+  btn.disabled = true;
+  btn.textContent = "Saving...";
+  try {
+    await saveItem();
+  } finally {
+    saving = false;
+    btn.disabled = false;
+    btn.textContent = btnText;
+  }
+});
+
+async function saveItem() {
   const id = document.getElementById("itemId").value;
   if (id && !isAdmin) {
     notify("danger", "Only the admin can edit found items.", "formMsg");
@@ -293,7 +311,7 @@ document.getElementById("itemForm").addEventListener("submit", async e => {
     : "Thank you! Your found item has been recorded. Please hand it to the Security Office.");
   if (modal) modal.hide();
   await loadItems();
-});
+}
 
 /* DELETE */
 async function deleteItem(id, name) {
